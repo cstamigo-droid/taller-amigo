@@ -207,7 +207,7 @@ button.boton{border:0;cursor:pointer}
     <div>
       <p class="rotulo">Orden de servicio</p>
       <h2 class="display">Pide tu revisión</h2>
-      <p class="nota">Al enviar se abre WhatsApp con tus datos listos. Te respondemos el mismo día.</p>
+      <p class="nota">Te contactamos el mismo día. ¿Prefieres hablar directo? <a href="https://wa.me/56968957683">WhatsApp +56 9 6895 7683</a>.</p>
     </div>
     <form class="hoja" id="form-orden" novalidate>
       <span class="folio">Solicitud</span>
@@ -229,7 +229,7 @@ button.boton{border:0;cursor:pointer}
       </div>
       <div class="pie-hoja">
         <p>La revisión es gratis. No pagas nada hasta aprobar el presupuesto.</p>
-        <button class="boton" type="submit">Enviar por WhatsApp</button>
+        <button class="boton" type="submit">Enviar solicitud</button>
       </div>
       <p class="error" id="error" role="alert"></p>
     </form>
@@ -256,14 +256,24 @@ document.getElementById('form-orden').addEventListener('submit', function (e) {
   var nombres = {nombre:'nombre', telefono:'teléfono', comuna:'comuna', equipo:'equipo', problema:'qué le pasa'};
   if (faltan.length) { err.textContent = 'Falta completar: ' + faltan.map(function (k) { return nombres[k]; }).join(', ') + '.'; f[faltan[0]].focus(); return; }
   err.textContent = '';
-  var t = 'Hola, quiero pedir una revisión.\n' +
-    'Nombre: ' + f.nombre.value.trim() + '\n' +
-    'Teléfono: ' + f.telefono.value.trim() + '\n' +
-    'Comuna: ' + f.comuna.value.trim() + '\n' +
-    'Equipo: ' + f.equipo.value + (f.modelo.value.trim() ? ' (' + f.modelo.value.trim() + ')' : '') + '\n' +
-    'Problema: ' + f.problema.value.trim() + '\n' +
-    'Entrega: ' + f.entrega.value;
-  window.open('https://wa.me/56968957683?text=' + encodeURIComponent(t), '_blank', 'noopener');
+  var boton = f.querySelector('button[type=submit]'); boton.disabled = true; boton.textContent = 'Enviando...';
+  var datos = {
+    _subject: 'Nueva solicitud de revisión · ' + f.nombre.value.trim() + ' · ' + f.equipo.value,
+    _template: 'table', _captcha: 'false',
+    Nombre: f.nombre.value.trim(), Telefono: f.telefono.value.trim(), Comuna: f.comuna.value.trim(),
+    Equipo: f.equipo.value, Modelo: f.modelo.value.trim() || '—', Problema: f.problema.value.trim(), Entrega: f.entrega.value
+  };
+  fetch('https://formsubmit.co/ajax/cstamigo@gmail.com', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(datos)
+  }).then(function (r) { return r.json(); }).then(function (j) {
+    if (String(j.success) !== 'true') throw new Error(j.message || 'error');
+    f.reset();
+    err.style.color = '#2F5D3A';
+    err.textContent = '¡Listo! Recibimos tu solicitud. Te contactaremos hoy mismo por teléfono o WhatsApp.';
+  }).catch(function () {
+    err.style.color = '';
+    err.innerHTML = 'No se pudo enviar. Escríbenos directo por <a href="https://wa.me/56968957683">WhatsApp +56 9 6895 7683</a>.';
+  }).then(function () { boton.disabled = false; boton.textContent = 'Enviar solicitud'; });
 });
 </script>
 </body>
